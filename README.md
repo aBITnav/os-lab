@@ -6,6 +6,9 @@
   </a>
   <img src="https://img.shields.io/badge/C%2B%2B17%20%2B%20POSIX-6%20Verified%20Kernel%20Labs-34d399?style=for-the-badge&logo=cplusplus&logoColor=050811" alt="C++17 POSIX Labs" />
   <img src="https://img.shields.io/badge/Visual%20Modules-8%20Interactive%20Simulators-a78bfa?style=for-the-badge" alt="8 Visual Simulators" />
+  <a href="https://github.com/aBITnav/os-lab/actions/workflows/ci.yml">
+    <img src="https://github.com/aBITnav/os-lab/actions/workflows/ci.yml/badge.svg" alt="CI" />
+  </a>
   <img src="https://img.shields.io/badge/License-MIT-fbbf24?style=for-the-badge" alt="MIT License" />
 </p>
 
