@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OS Lab — Interactive Operating Systems &amp; Kernel Visual Workbench</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css?v=1.0" />
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="glyph">OS</div>
+      <div>
+        <h1>OS Lab — Interactive Kernel &amp; Systems Workbench</h1>
+        <p>8 Live Operating Systems Simulators + C++17 / POSIX Kernel Labs (CFS, TLB, Buddy, Deadlock, WAL FS, Syscalls)</p>
+      </div>
+    </div>
+    <div class="group">
+      <span class="pill cyan">6 C++17 / POSIX Labs</span>
+      <span class="pill emerald">Zero-Dep 60 FPS Web</span>
+      <a class="btn" href="https://github.com/aBITnav/os-lab" target="_blank" rel="noopener">GitHub &amp; C++ Source ↗</a>
+    </div>
+  </header>
+
+  <div class="nav-wrap">
+    <nav class="tabs" role="tablist">
+      <button class="tab-btn active" data-tab="cpu">⚡ 1. CPU &amp; CFS</button>
+      <button class="tab-btn" data-tab="vm">🧠 2. VM &amp; TLB</button>
+      <button class="tab-btn" data-tab="alloc">🧱 3. Buddy Heap</button>
+      <button class="tab-btn" data-tab="sync">🔒 4. Concurrency</button>
+      <button class="tab-btn" data-tab="deadlock">🕸️ 5. Deadlock</button>
+      <button class="tab-btn" data-tab="fs">💾 6. Inode &amp; WAL</button>
+      <button class="tab-btn" data-tab="disk">💿 7. Disk &amp; Ring-0</button>
+      <button class="tab-btn" data-tab="quiz">🏆 8. Quiz (24 Q)</button>
+    </nav>
+  </div>
+
+  <main>
+    <!-- ======================== 1. CPU SCHEDULER ======================== -->
+    <section class="panel active" id="panel-cpu">
+      <div class="toolbar">
+        <div class="group">
+          <label class="ctl">Policy
+            <select id="cpuPolicy">
+              <option value="FCFS">FCFS (First-Come First-Served)</option>
+              <option value="SJF">SJF (Shortest Job First)</option>
+              <option value="SRTF" selected>SRTF (Preemptive Shortest Remaining)</option>
+              <option value="RR">Round-Robin (Time-Sliced)</option>
+              <option value="MLFQ">3-Level MLFQ (With Priority Boost)</option>
+              <option value="CFS">Linux CFS (Nice-Weighted vruntime)</option>
+            </select>
+          </label>
+          <label class="ctl">RR Quantum: <span id="rrVal" class="pill cyan">3</span>
+            <input id="rrQuantum" type="range" min="1" max="6" value="3" />
+          </label>
+          <button class="btn cyan" id="cpuPlayBtn">▶ Animate Timeline</button>
+          <button class="btn purple" id="cpuRandBtn">🎲 Random Workload</button>
+          <button class="btn" id="cpuResetBtn">↺ Default</button>
+        </div>
+        <span class="pill emerald" id="cpuBestPill">Optimal Wait: SRTF</span>
+      </div>
+
+      <div class="grid2">
+        <div style="display:flex;flex-direction:column;gap:14px;">
+          <div class="card">
+            <div class="card-hd">
+              <span>Live Execution Gantt Chart &amp; Context Switch Timeline</span>
+              <span class="pill cyan" id="cpuTickPill">t = 0 / 28</span>
+            </div>
+            <div class="canvas-box"><canvas id="cpuGanttCanvas"></canvas></div>
+            <div class="metrics" id="cpuMetrics"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-hd">
+              <span>All-6 Policy Race Comparison (Avg Waiting vs Response Time)</span>
+              <span class="pill amber">Lower = Better</span>
+            </div>
+            <div class="canvas-box short"><canvas id="cpuRaceCanvas"></canvas></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-hd">
+            <span>Process Control Block (PCB) Ready Queue</span>
+            <button class="btn emerald" id="cpuAddBtn">+ Add Process</button>
+          </div>
+          <div style="overflow-x:auto;">
+            <table class="tbl" id="cpuTable"></table>
+          </div>
+          <div class="note-strip">
+            <strong>Kernel Insight:</strong> <code>SRTF</code> minimizes average waiting time but can starve long jobs. <code>MLFQ</code> learns burst lengths dynamically without oracle knowledge, while Linux <code>CFS</code> balances fairness via virtual runtime <code>vruntime += dt × (1024 / weight(nice))</code>.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================== 2. VIRTUAL MEMORY & TLB ======================== -->
+    <section class="panel" id="panel-vm">
+      <div class="toolbar">
+        <div class="group">
+          <label class="ctl">Replacement
+            <select id="vmPolicy">
+              <option value="FIFO">FIFO</option>
+              <option value="LRU" selected>LRU (Least Recently Used)</option>
+              <option value="Clock">Clock (Second-Chance)</option>
+              <option value="LFU">LFU (Least Frequently Used)</option>
+              <option value="Optimal">Optimal (Belady Oracle)</option>
+            </select>
+          </label>
+          <label class="ctl">Frames: <span id="vmFramesVal" class="pill cyan">3</span>
+            <input id="vmFrames" type="range" min="2" max="6" value="3" />
+          </label>
+          <label class="ctl">Trace:
+            <input id="vmTrace" type="text" value="1,2,3,4,1,2,5,1,2,3,4,5" style="width:215px;" />
+          </label>
+          <button class="btn cyan" id="vmStepBtn">⏭ Step</button>
+          <button class="btn emerald" id="vmRunAllBtn">⏩ Run All</button>
+          <button class="btn coral" id="vmBeladyBtn">🔥 Belady's Anomaly (FIFO 3 vs 4)</button>
+        </div>
+        <span class="pill amber" id="vmStatusPill">Ready</span>
+      </div>
+
+      <div class="grid2">
+        <div class="card">
+          <div class="card-hd">
+            <span>Hardware MMU Pipeline: VA → 4-Entry LRU TLB → Page Table → Physical RAM</span>
+            <span class="pill purple" id="vmStepPill">Step 0 / 12</span>
+          </div>
+          <div class="canvas-box tall"><canvas id="vmCanvas"></canvas></div>
+          <div class="metrics" id="vmMetrics"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-hd">
+            <span>All-5 Policy Fault Comparison &amp; Belady Check</span>
+            <span class="pill cyan">Same Trace</span>
+          </div>
+          <div style="overflow-x:auto;"><table class="tbl" id="vmCompareTable"></table></div>
+          <div class="log-box" id="vmLog"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================== 3. BUDDY & HEAP ALLOCATOR ======================== -->
+    <section class="panel" id="panel-alloc">
+      <div class="toolbar">
+        <div class="group">
+          <label class="ctl">Strategy
+            <select id="allocStrategy">
+              <option value="buddy" selected>Binary Buddy System (2^k Split &amp; XOR Coalesce)</option>
+              <option value="first">Free-List First-Fit</option>
+              <option value="best">Free-List Best-Fit</option>
+              <option value="worst">Free-List Worst-Fit</option>
+            </select>
+          </label>
+          <button class="btn cyan" data-alloc="12">+ Alloc 12 KB</button>
+          <button class="btn cyan" data-alloc="28">+ Alloc 28 KB</button>
+          <button class="btn cyan" data-alloc="48">+ Alloc 48 KB</button>
+          <button class="btn purple" id="allocStressBtn">⚡ Fragmentation Demo</button>
+          <button class="btn coral" id="allocResetBtn">↺ Reset 256 KB Heap</button>
+        </div>
+        <span class="pill emerald">Click any colored block below to free() it!</span>
+      </div>
+
+      <div class="card">
+        <div class="card-hd">
+          <span>256 KB Physical Memory Map (Click Allocated Blocks to Free &amp; Watch Coalescing)</span>
+          <span class="pill amber" id="allocFragPill">External Frag: 0%</span>
+        </div>
+        <div class="canvas-box"><canvas id="allocCanvas"></canvas></div>
+        <div class="metrics" id="allocMetrics"></div>
+        <div class="note-strip">
+          <strong>Kernel Insight:</strong> Linux's kernel page allocator uses the <strong>Binary Buddy System</strong> so any freed block of size <code>2<sup>k</sup></code> locates its buddy in <code>O(1)</code> via bitwise XOR (<code>addr ^ size</code>) and coalesces recursively, trading small internal rounding waste for ultra-fast coalescing.
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================== 4. CONCURRENCY ARENA ======================== -->
+    <section class="panel" id="panel-sync">
+      <div class="toolbar">
+        <div class="group">
+          <button class="btn coral" id="philDeadlockBtn">💥 Naive Left-First (Triggers Deadlock!)</button>
+          <button class="btn emerald active-sel" id="philSafeBtn">✅ Dijkstra Hierarchy (Deadlock-Free)</button>
+          <button class="btn cyan" id="syncToggleBtn">⏸ Pause Sim</button>
+          <button class="btn" id="syncResetBtn">↺ Reset</button>
+        </div>
+        <span class="pill emerald" id="philStatusPill">RUNNING · 0 DEADLOCKS</span>
+      </div>
+
+      <div class="gridEq">
+        <div class="card">
+          <div class="card-hd">
+            <span>Dining Philosophers — 5 Threads &amp; 5 Fork Mutexes</span>
+            <span class="pill purple" id="philMealsPill">Meals: 0</span>
+          </div>
+          <div class="canvas-box tall"><canvas id="philCanvas"></canvas></div>
+          <div class="note-strip">
+            In <strong>Naive Mode</strong>, all 5 threads grab their left fork simultaneously → Circular Wait deadlock! <strong>Dijkstra Resource Hierarchy</strong> enforces <code>lock(min(L,R)) → lock(max(L,R))</code>, provably breaking circular wait.
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-hd">
+            <span>Bounded Producer-Consumer Ring Buffer (Mutex + Semaphores)</span>
+            <span class="pill cyan" id="pcSemPill">empty=8 · full=0</span>
+          </div>
+          <div class="canvas-box tall"><canvas id="pcCanvas"></canvas></div>
+          <div class="toolbar" style="border:none;border-top:1px solid var(--border);border-radius:0;">
+            <label class="ctl">Producer Speed <input id="prodSpeed" type="range" min="1" max="10" value="6" /></label>
+            <label class="ctl">Consumer Speed <input id="consSpeed" type="range" min="1" max="10" value="5" /></label>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================== 5. DEADLOCK & BANKER'S ======================== -->
+    <section class="panel" id="panel-deadlock">
+      <div class="toolbar">
+        <div class="group">
+          <button class="btn emerald" id="bankSafePreset">✅ Silberschatz Safe State</button>
+          <button class="btn coral" id="bankUnsafePreset">☠️ Deadlock Cycle (Unsafe)</button>
+          <button class="btn amber" id="bankTightPreset">⚖️ Tight Resource State</button>
+          <button class="btn cyan" id="bankRunBtn">▶ Run Banker's Safety Solver</button>
+        </div>
+        <span class="pill emerald" id="bankVerdictPill">SAFE STATE</span>
+      </div>
+
+      <div class="grid2">
+        <div class="card">
+          <div class="card-hd">
+            <span>Resource Allocation Graph (Solid = Held, Dashed = Requested)</span>
+            <span class="pill coral" id="ragCyclePill">Cycles: 0</span>
+          </div>
+          <div class="canvas-box tall"><canvas id="ragCanvas"></canvas></div>
+        </div>
+
+        <div class="card">
+          <div class="card-hd">
+            <span>Banker's Allocation / Max / Need Matrix &amp; Safe Sequence Trace</span>
+            <span class="pill cyan" id="bankAvailPill">Avail: [3, 3, 2]</span>
+          </div>
+          <div style="overflow-x:auto;"><table class="tbl" id="bankTable"></table></div>
+          <div class="log-box" id="bankLog"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================== 6. UNIX INODE FS & WAL RECOVERY ======================== -->
+    <section class="panel" id="panel-fs">
+      <div class="toolbar">
+        <div class="group">
+          <input id="fsName" type="text" value="db_wal.dat" style="width:130px;" />
+          <label class="ctl">Size (blocks):
+            <input id="fsBlocks" type="number" min="1" max="9" value="6" style="width:62px;" />
+          </label>
+          <button class="btn cyan" id="fsWriteBtn">💾 Write via WAL</button>
+          <button class="btn coral" id="fsCrashBtn">⚡ Power Cut Mid-Write</button>
+          <button class="btn emerald" id="fsRecoverBtn">♻️ Replay WAL &amp; fsck</button>
+          <button class="btn" id="fsResetBtn">↺ Format Disk</button>
+        </div>
+        <span class="pill emerald" id="fsckPill">fsck: CLEAN</span>
+      </div>
+
+      <div class="grid2">
+        <div class="card">
+          <div class="card-hd">
+            <span>64-Block Disk Layout (Direct Blocks + Dashed Single-Indirect Pointer Blocks)</span>
+            <span class="pill cyan" id="fsUsagePill">0 / 64 Blocks Used</span>
+          </div>
+          <div class="block-grid" id="fsGrid"></div>
+          <div class="note-strip">
+            Files &gt; 4 blocks automatically allocate an amber-outlined <strong>Single-Indirect Pointer Block</strong> (just like ext2/ext4 &amp; classic FFS). Hit <strong>Power Cut Mid-Write</strong> to leave a committed WAL record + torn uncommitted ghost write, then run <strong>Replay WAL &amp; fsck</strong>!
+          </div>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:14px;">
+          <div class="card">
+            <div class="card-hd">
+              <span>Inode Table &amp; Root Directory</span>
+              <span class="pill purple" id="fsFilesPill">0 Files</span>
+            </div>
+            <div style="overflow-x:auto;"><table class="tbl" id="fsTable"></table></div>
+          </div>
+
+          <div class="card">
+            <div class="card-hd">
+              <span>Write-Ahead Log (WAL) Journal Buffer</span>
+              <span class="pill amber" id="walCountPill">0 Tx</span>
+            </div>
+            <div class="log-box" id="fsLog"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================== 7. DISK ARM & RING-0 TRAPS ======================== -->
+    <section class="panel" id="panel-disk">
+      <div class="toolbar">
+        <div class="group">
+          <label class="ctl">Disk Policy
+            <select id="diskPolicy">
+              <option value="FCFS">FCFS</option>
+              <option value="SSTF" selected>SSTF (Shortest Seek Time First)</option>
+              <option value="SCAN">SCAN (Elevator)</option>
+              <option value="C-SCAN">C-SCAN (Circular Elevator)</option>
+              <option value="LOOK">LOOK</option>
+              <option value="C-LOOK">C-LOOK</option>
+            </select>
+          </label>
+          <label class="ctl">Start Head:
+            <input id="diskHead" type="number" min="0" max="199" value="53" style="width:66px;" />
+          </label>
+          <button class="btn cyan" id="diskRunBtn">▶ Animate Seek</button>
+          <button class="btn purple" id="trapSyscallBtn">🔐 Trigger read() Syscall</button>
+          <button class="btn coral" id="trapIrqBtn">⚡ Trigger Timer IRQ + Context Switch</button>
+        </div>
+        <span class="pill amber" id="diskSeekPill">Total Seek: 236 cyl</span>
+      </div>
+
+      <div class="gridEq">
+        <div class="card">
+          <div class="card-hd">
+            <span>Disk Head Seek Trajectory (Cylinders 0–199) &amp; Policy Benchmark</span>
+            <span class="pill cyan">Queue: 98,183,37,122,14,124,65,67</span>
+          </div>
+          <div class="canvas-box tall"><canvas id="diskCanvas"></canvas></div>
+          <div class="metrics" id="diskMetrics"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-hd">
+            <span>x86-64 / ARM64 Privilege Boundary: Ring 3 User ↔ Ring 0 Kernel Trap</span>
+            <span class="pill purple" id="trapStatePill">RING 3 · USER MODE</span>
+          </div>
+          <div class="canvas-box tall"><canvas id="trapCanvas"></canvas></div>
+          <div class="log-box" id="trapLog"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================== 8. OS SYSTEMS INTERVIEW QUIZ ======================== -->
+    <section class="panel" id="panel-quiz">
+      <div class="toolbar">
+        <div class="group">
+          <span class="pill cyan" id="quizProgPill">Question 1 / 24</span>
+          <span class="pill emerald" id="quizScorePill">Score: 0 / 0</span>
+          <span class="pill purple" id="quizStreakPill">Streak: 0 🔥</span>
+        </div>
+        <div class="group">
+          <button class="btn" id="quizPrevBtn">← Prev</button>
+          <button class="btn cyan" id="quizNextBtn">Next →</button>
+          <button class="btn amber" id="quizResetBtn">↺ Restart Quiz</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-hd">
+          <span id="quizTopicHd">TOPIC: CPU SCHEDULING</span>
+          <span class="pill amber" id="quizDiffPill">SYSTEMS</span>
+        </div>
+        <div class="quiz-wrap">
+          <div class="quiz-q" id="quizQ"></div>
+          <div class="quiz-opts" id="quizOpts"></div>
+          <div class="quiz-exp" id="quizExp" style="display:none;"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="app.js?v=1.0"></script>
+</body>
+</html>

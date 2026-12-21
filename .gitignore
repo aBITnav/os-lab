@@ -1,0 +1,7 @@
+build/
+*.o
+*.out
+*.dSYM/
+.DS_Store
+*.img
+*.tmp
